@@ -1,0 +1,118 @@
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+Data_gol = pd.read_csv("Base_Mestra_Corinthians.csv", encoding='latin1')
+print(Data_gol.head())
+print(Data_gol.columns.tolist())
+
+# 1. Garante que estamos usando a string do placar (Ex: "3 x 1")
+# Ajuste 'PLACAR_y' ou 'PLACAR' para o nome que estiver na sua base
+coluna_placar = 'PLACAR' if 'PLACAR' in Data_gol.columns else 'PLACAR_y'
+
+# 2. Função para extrair os gols sofridos do texto do placar
+def extrair_gols_sofridos(placar):
+    try:
+        # Se o placar é "3 x 1", quebra no "x"
+        partes = placar.lower().split('x')
+        # Se o Corinthians jogou em casa (Arena), o sofrido é o segundo número (visitante)
+        return int(partes[1].strip())
+    except:
+        return 0
+
+# 3. Cria a coluna nova e limpa
+Data_gol['GOLS_SOFRIDOS_REAL'] = Data_gol[coluna_placar].apply(extrair_gols_sofridos)
+
+# 4. Agora sim, fazemos a conta certa
+jogos_unicos = Data_gol.drop_duplicates(subset='JOGO')
+total_sofridos = jogos_unicos['GOLS_SOFRIDOS_REAL'].sum()
+
+print(f"Total de Gols Sofridos (Recalculado): {total_sofridos}")
+
+
+
+## O "Minuto Fatal" (Análise Temporal) o corinthians mata o jogo no começo ou que sofre no finalzinho ?
+
+def limpar_minutos(val):
+    try:
+        val = str(val).strip()
+        if "+" in val:
+            tempo, acrescimo = val.split("+")
+            return int(tempo) + int(acrescimo)
+        return int(val)
+    except:
+        return 0
+
+Data_gol['MINUTO_LIMPO'] = Data_gol['MINUTO_x'].apply(limpar_minutos)
+
+def definir_resultado(row):
+
+    gols_pro = row['GOL_x']
+    gols_contra = row['GOL_y'] 
+    
+    if gols_pro > gols_contra:
+        return "Venceu"
+    elif gols_pro < gols_contra:
+        return "Perdeu"
+    else:
+        return "Empatou"
+
+Data_gol['RESULTADO_CALCULADO'] = Data_gol.apply(definir_resultado, axis=1)
+
+def Minuto_fatal(row):
+
+    minuto = row['MINUTO_LIMPO']
+    resultado = row['RESULTADO_CALCULADO']
+    
+    if resultado == "Venceu":
+        if minuto <= 15:
+            return "Gol Relâmpago (Início)"
+        elif minuto >= 75:
+            return "Gol da Vitória (Final)"
+        else:
+            return "Gol de Construção"
+            
+    elif resultado == "Empatou":
+        if minuto >= 80:
+            return "Gol Salvador"
+        else:
+            return "Gol de Empate"
+            
+    elif resultado == "Perdeu":
+        return "Gol de Honra"
+        
+    return "Outros"
+
+Data_gol['Minuto_fatal'] = Data_gol.apply(Minuto_fatal, axis=1)
+
+print(Data_gol[['JOGO', 'RESULTADO_CALCULADO', 'MINUTO_LIMPO', 'Minuto_fatal']].head(10))
+
+
+#formatando a DATA para o formato de Python
+
+Data_gol["DATA_x"] = pd.to_datetime(Data_gol['DATA_x'], format='%d/%m/%Y', errors='coerce')
+print(Data_gol['DATA_x'].head())
+
+#extraindo ano e mes da data
+
+Data_gol['ANO'] = Data_gol['DATA_x'].dt.year
+Data_gol['MES'] = Data_gol['DATA_x'].dt.month_name()
+print(Data_gol[['DATA_x', 'ANO', 'MES']].head())
+
+#definindo rivais
+
+def classificador_rival(time):
+    rival = ["Palmeiras", "São Paulo", "Santos",]
+    if time in rival:
+        return "Clássico"
+    else:
+        return "Normal"
+
+Data_gol["TIPO_JOGO"] = Data_gol["ADVERSÁRIO_x"].apply(classificador_rival)
+print(Data_gol[["ADVERSÁRIO_x", "TIPO_JOGO"]].head(10))
+
+
+#salvando a base mestra atualizada
+
+Data_gol.to_csv('Base_Mestra_Corinthians_Atualizada.csv', index=False, encoding='latin1')
