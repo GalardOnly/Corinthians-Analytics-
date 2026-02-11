@@ -1,0 +1,58 @@
+import pandas as pd
+import numpy as np
+
+Data_gol = pd.read_csv("D - Gols Sofridos.csv")
+Data_marcado = pd.read_csv("C - Gols Marcados.csv")
+print(Data_marcado.head())
+
+print(Data_marcado.columns.tolist())
+Data_marcado.columns = Data_marcado.columns.str.strip()
+
+
+Data_marcado = Data_marcado.loc[:, ~Data_marcado.columns.str.contains('^Unnamed')]
+print(Data_marcado.columns.tolist())
+print(Data_marcado['PLACAR'].unique()[:5])
+print(Data_marcado['PLACAR'].head())
+
+
+#conferindo se os dados de gols marcados estao iguais aos dados de gols sofridos
+
+GOLS_MARCADOS = Data_marcado["PLACAR"].str.split("x", expand=True)
+Data_marcado["GOLS_MARCADOS"] = GOLS_MARCADOS[0].astype(int)
+print(Data_marcado[["PLACAR", "GOLS_MARCADOS"]].head())
+
+
+
+#agora que sabemos que os dados batem, vamos brincar um pouco e descobrir o artilheiro da arena
+
+Data_marcado["JOGADOR"] = Data_marcado["JOGADOR"].str.strip()
+print(Data_marcado["JOGADOR"].unique()[:5])
+print(Data_marcado["JOGADOR"].value_counts().head(10))
+
+
+#agora descobrindo quem mais deu assistencias
+
+Data_marcado["ASSISTENCIA"] = Data_marcado["ASSISTENCIA"].str.strip()
+print(Data_marcado["ASSISTENCIA"].unique()[:5])
+print(Data_marcado["ASSISTENCIA"].value_counts().head(10))
+
+
+#agrupando gols por tempos
+
+
+
+Data_marcado["TEMPO"] = Data_marcado["TEMPO"].str.strip()
+print(Data_marcado["TEMPO"].unique())
+print(Data_marcado["TEMPO"].value_counts())
+
+# unindo os dois dataframes usando a coluna "JOGO" como chave
+# 1. Faz o merge primeiro
+base_mestra = pd.merge(Data_marcado, Data_gol, on="JOGO", how="inner")
+
+# 2. LIMPA IMEDIATAMENTE (Mova a linha 56 para cá)
+base_mestra = base_mestra.loc[:, ~base_mestra.columns.str.contains('^Unnamed')]
+
+# 3. Agora sim, você imprime e salva
+print(base_mestra.head())
+print(f"Colunas após limpeza: {len(base_mestra.columns)}")
+base_mestra.to_csv('Base_Mestra_Corinthians.csv', index=False, encoding='latin1')

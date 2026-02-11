@@ -1,0 +1,89 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+Data_gol = pd.read_csv('D - Gols Sofridos.csv')
+print(Data_gol.head())
+
+print(Data_gol.columns.tolist())
+Data_gol.columns = Data_gol.columns.str.strip()
+
+
+Data_gol = Data_gol.loc[:, ~Data_gol.columns.str.contains('^Unnamed')]
+print(Data_gol.columns.tolist())
+print(Data_gol['PLACAR'].unique()[:5])
+print(Data_gol['PLACAR'].head())
+
+GOLS_SOFRIDOS = Data_gol['PLACAR'].str.split('x', expand=True)
+Data_gol['GOLS_SOFRIDOS'] = GOLS_SOFRIDOS[1].astype(int)
+print(Data_gol[['PLACAR','GOLS_SOFRIDOS']].head())
+
+
+GOLS_MARCADOS = Data_gol['PLACAR'].str.split('x', expand=True)
+Data_gol['GOLS_MARCADOS'] = GOLS_MARCADOS[0].astype(int)
+print(Data_gol[['PLACAR','GOLS_MARCADOS']].head())
+
+#proximo passo é criar uma nova coluna chamada resultado que vai indicar se o time venceu, perdeu ou empatou 
+
+def resultado(row):
+    if row["GOLS_MARCADOS"] > row["GOLS_SOFRIDOS"]:
+        return "Venceu"
+    elif row["GOLS_MARCADOS"] < row["GOLS_SOFRIDOS"]:
+        return "Perdeu"
+    else:
+        return "Empatou"
+
+Data_gol['RESULTADO'] = Data_gol.apply(resultado, axis=1)
+print(Data_gol[['PLACAR','RESULTADO']].head())
+
+#agora criaremos uma coluna chamada Diferença de gols que vai indicar a diferença de gols
+
+Data_gol['GOLS_MARCADOS'] = Data_gol["GOLS_MARCADOS"].astype(int)
+Data_gol['GOLS_SOFRIDOS'] = Data_gol['GOLS_SOFRIDOS'].astype(int)
+Data_gol['DIFERENCA_GOLS'] = Data_gol['GOLS_MARCADOS'] - Data_gol['GOLS_SOFRIDOS']
+print(Data_gol[['PLACAR','GOLS_MARCADOS','GOLS_SOFRIDOS','DIFERENCA_GOLS']].head())
+
+
+print(Data_gol['DIFERENCA_GOLS'].describe())
+
+#com o .describe podemos notar que o mean é de -0.0809 isso significa que,
+# em media o time sofreu mais gols do que marcou
+# Desvio Padrão(std):Se esse número for alto, significa que o time é oscilante
+#  (ganha de muito ou perde de muito). Se for baixo, o time é regular o nosso esta em 1.42 isso significa que,
+#o time é oscilante.
+
+
+#criando coluna de pontos
+
+def pontos(row):
+    if row["RESULTADO"] == "Venceu":
+        return 3
+    elif row["RESULTADO"] == "Empatou":
+        return 1
+    else:
+        return 0
+    
+Data_gol["PONTOS"] = Data_gol.apply(pontos,axis=1)
+print(Data_gol[["RESULTADO","PONTOS"]].head())
+
+
+#soma de aproveitamento do time
+
+Data_gol["APROVEITAMENTO"] = Data_gol["PONTOS"].cumsum()
+Data_gol["JOGOS ACUMULADOS"] = range(1, len(Data_gol) + 1)
+Data_gol['APROVEITAMENTO_REAL'] = (Data_gol['APROVEITAMENTO'] / (Data_gol['JOGOS ACUMULADOS'] * 3)) * 100
+print(Data_gol[['RESULTADO', 'PONTOS', 'APROVEITAMENTO_REAL']].head())
+
+#pontos somados
+print("Total de pontos somados:", Data_gol["PONTOS"].sum())
+
+
+#criando grafico de histograma da diferença de gols
+
+plt.figure(figsize=(10,6))
+sns.histplot(Data_gol["DIFERENCA_GOLS"], bins=20, kde=True)
+plt.title("Distribuição da diferença de gols")
+plt.xlabel("Diferença de gols")
+plt.ylabel("Frequencia")
+plt.show()
